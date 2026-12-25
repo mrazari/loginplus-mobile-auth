@@ -13,7 +13,7 @@ import * as element from '@wordpress/element';
 	var tabs = [ [ 'general', 'عمومی' ], [ 'fields', 'ورود و ثبت‌نام' ], [ 'provider', 'درگاه پیامک' ], [ 'design', 'ظاهر و برند' ], [ 'bale', 'بله' ], [ 'welcome', 'پیامک خوش‌آمدگویی' ], [ 'protected', 'صفحات محافظت‌شده' ], [ 'redirects', 'تغییر مسیرها' ], [ 'security', 'امنیت' ] ];
 	var fonts = [ [ 'vazirmatn', 'وزیرمتن' ], [ 'estedad', 'استعداد' ], [ 'shabnam', 'شبنم' ], [ 'tanha', 'تنها' ] ];
 	var colorLabels = { page_background: 'پس‌زمینه صفحه', card_background: 'پس‌زمینه کارت', primary: 'رنگ اصلی', primary_hover: 'رنگ Hover دکمه', primary_disabled: 'رنگ دکمه غیرفعال', button_text: 'متن روی دکمه', text: 'متن اصلی', muted_text: 'متن فرعی', placeholder: 'Placeholder', border: 'خطوط و حاشیه‌ها', field_background: 'پس‌زمینه فیلد' };
-	var textLabels = { title: 'عنوان اصلی', subtitle: 'توضیح زیر عنوان', phone_label: 'عنوان فیلد شماره', phone_placeholder: 'Placeholder شماره', continue_button: 'متن دکمه ادامه', terms_prefix: 'متن قبل از لینک قوانین', terms_link: 'متن لینک قوانین', terms_suffix: 'متن بعد از لینک قوانین', otp_title: 'عنوان کد تأیید', otp_description: 'توضیح کد تأیید (از {phone} برای شماره استفاده کنید)', verify_button: 'متن دکمه تأیید و ادامه', resend_button: 'متن ارسال مجدد', method_title: 'عنوان انتخاب روش ورود', otp_method: 'دکمه ورود پیامکی', password_method: 'دکمه ورود با رمز', password_label: 'عنوان فیلد رمز', password_placeholder: 'Placeholder رمز', password_submit: 'دکمه ورود با رمز', change_phone: 'متن تغییر شماره', registration_title: 'عنوان تکمیل ثبت‌نام', registration_submit: 'دکمه ساخت حساب', registration_password_label: 'عنوان رمز عبور ثبت‌نام', registration_password_placeholder: 'Placeholder رمز عبور ثبت‌نام' };
+	var textLabels = { title: 'عنوان اصلی', subtitle: 'توضیح زیر عنوان', phone_label: 'عنوان فیلد شماره', phone_placeholder: 'Placeholder شماره', continue_button: 'متن دکمه ادامه', terms_prefix: 'متن قبل از لینک قوانین', terms_link: 'متن لینک قوانین', terms_suffix: 'متن بعد از لینک قوانین', otp_title: 'عنوان کد تأیید', otp_description: 'توضیح کد تأیید (از {phone} برای شماره استفاده کنید)', verify_button: 'متن دکمه تأیید و ادامه', resend_button: 'متن ارسال مجدد', method_title: 'عنوان انتخاب روش ورود', otp_method: 'دکمه ورود پیامکی', password_method: 'دکمه ورود با رمز', password_label: 'عنوان فیلد رمز', password_placeholder: 'Placeholder رمز', forgot_password: "لینک فراموشی رمز", reset_title: "عنوان تغییر رمز", new_password: "رمز جدید", repeat_password: "تکرار رمز", reset_submit: "دکمه تغییر رمز", reset_notice: "پیام ارسال کد بازیابی", password_submit: 'دکمه ورود با رمز', change_phone: 'متن تغییر شماره', registration_title: 'عنوان تکمیل ثبت‌نام', registration_submit: 'دکمه ساخت حساب', registration_password_label: 'عنوان رمز عبور ثبت‌نام', registration_password_placeholder: 'Placeholder رمز عبور ثبت‌نام' };
 	var faDigits = '۰۱۲۳۴۵۶۷۸۹';
 	var arDigits = '٠١٢٣٤٥٦٧٨٩';
 
@@ -125,6 +125,7 @@ import * as element from '@wordpress/element';
 		function removeCustom( index ) { props.change( Object.assign( {}, props.values, { custom_fields: custom.filter( function ( item, itemIndex ) { return itemIndex !== index; } ) } ) ); }
 		return h( 'div', null,
 			h( 'section', { className: 'loginplus-settings-block' }, h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, 'روش ورود کاربران' ), h( 'p', null, 'روش ورود کاربران موجود را انتخاب کنید.' ) ), h( 'div', { className: 'loginplus-login-modes' }, [ [ 'otp', 'ورود با کد پیامکی', 'ارسال مستقیم کد تأیید' ], [ 'password', 'ورود با رمز', 'دریافت رمز پس از شماره موبایل' ], [ 'mixed', 'ورود ترکیبی', 'انتخاب کد پیامکی یا رمز توسط کاربر' ] ].map( function ( mode ) { var selected = ( props.values.login_mode || 'otp' ) === mode[ 0 ]; return h( 'button', { key: mode[ 0 ], type: 'button', className: selected ? 'is-selected' : '', 'aria-pressed': selected, onClick: function () { props.change( Object.assign( {}, props.values, { login_mode: mode[ 0 ] } ) ); } }, h( 'strong', null, mode[ 1 ] ), h( 'small', null, mode[ 2 ] ) ); } ) ),
+				[ 'mixed', 'password' ].includes( props.values.login_mode ) && h( 'label', { className: 'loginplus-toggle-row loginplus-persistent-login' }, h( 'span', null, h( 'strong', null, 'بازیابی رمز عبور با پیامک' ), h( 'small', null, 'کد بازیابی با الگوی پیامک تأیید به شماره تأییدشده حساب ارسال می‌شود.' ) ), h( 'input', { type: 'checkbox', checked: !! props.values.sms_recovery, onChange: function ( event ) { props.change( Object.assign( {}, props.values, { sms_recovery: event.target.checked } ) ); } } ), h( 'span', { className: 'loginplus-toggle', 'aria-hidden': 'true' } ) ),
 				h( 'label', { className: 'loginplus-toggle-row loginplus-persistent-login' }, h( 'span', null, h( 'strong', null, 'ماندگاری ورود کاربران' ), h( 'small', null, 'کاربر تا یک سال در این مرورگر وارد می‌ماند؛ مگر اینکه خارج شود، کوکی‌ها را پاک کند، رمز را تغییر دهد یا نشست او باطل شود.' ) ), h( 'input', { type: 'checkbox', checked: !! props.values.persistent_login, onChange: function ( event ) { props.change( Object.assign( {}, props.values, { persistent_login: event.target.checked } ) ); } } ), h( 'span', { className: 'loginplus-toggle', 'aria-hidden': 'true' } ) ) ),
 			h( 'section', { className: 'loginplus-settings-block' }, h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, 'فیلدهای ثبت‌نام' ), h( 'p', null, 'اطلاعاتی که از کاربر جدید دریافت می‌شود را مشخص کنید.' ) ),
 				h( ToggleField, { label: 'نام', value: registration.first_name || {}, change: function ( value ) { updateRegistration( 'first_name', value ); } } ),
@@ -228,45 +229,45 @@ import * as element from '@wordpress/element';
 		);
 	}
 
-	function ProviderSettings( props ) {
-		var passwordState = useState( false );
-		var showPassword = passwordState[ 0 ];
-		var setShowPassword = passwordState[ 1 ];
+	function providerCards( activeProvider, selectProvider, excluded ) {
+		return h( 'div', { className: 'loginplus-provider-grid' }, [ [ 'melipayamak', 'M', 'ملی پیامک' ], [ 'farazsms', 'F', 'فراز اس‌ام‌اس' ], [ 'ippanel', 'IP', 'آی‌پی‌پنل' ], [ 'smsir', 'S', 'SMS.ir' ] ].filter( function ( item ) { return item[ 0 ] !== excluded; } ).map( function ( item ) { var selected = activeProvider === item[ 0 ]; return h( 'button', { key: item[ 0 ], type: 'button', className: 'loginplus-provider-card ' + ( selected ? 'is-active' : '' ), 'aria-pressed': selected, onClick: function () { selectProvider( item[ 0 ] ); } }, h( 'span', { className: 'loginplus-provider-card__mark' }, item[ 1 ] ), h( 'strong', null, item[ 2 ] ), h( 'small', null, selected ? 'درگاه فعال' : 'انتخاب درگاه' ) ); } ) );
+	}
+
+	function ProviderTest( props ) {
 		var testMobileState = useState( '' );
 		var testMobile = testMobileState[ 0 ];
 		var setTestMobile = testMobileState[ 1 ];
 		var testStateValue = useState( { type: 'idle', message: '' } );
 		var testState = testStateValue[ 0 ];
 		var setTestState = testStateValue[ 1 ];
-		var activeProvider = props.values.active_provider || 'melipayamak';
+		var activeProvider = props.name;
 		var provider = props.values[ activeProvider ] || {};
-
-		function update( key, value ) {
-			var nextProvider = Object.assign( {}, provider );
-			nextProvider[ key ] = value;
-			var next = Object.assign( {}, props.values ); next.active_provider = activeProvider; next[ activeProvider ] = nextProvider; props.change( next );
-		}
-
-		function selectProvider( name ) {
-			props.change( Object.assign( {}, props.values, { active_provider: name } ) );
-		}
-
 		function sendTest() {
 			setTestState( { type: 'loading', message: 'در حال ارسال پیامک آزمایشی…' } );
-			var data = activeProvider === 'farazsms' ? { api_key: provider.api_key || '', pattern_code: provider.pattern_code || '', variable_name: provider.variable_name || 'code', line_number: provider.line_number || '90008361', otp_length: Number( provider.otp_length || 4 ), mobile: normalizeDigits( testMobile ) } : activeProvider === 'ippanel' ? { auth_method: provider.auth_method || 'api_key', api_key: provider.api_key || '', username: provider.username || '', password: provider.password || '', pattern_code: provider.pattern_code || '', variable_name: provider.variable_name || 'code', from_number: provider.from_number || '', otp_length: Number( provider.otp_length || 4 ), mobile: normalizeDigits( testMobile ) } : activeProvider === 'smsir' ? { api_key: provider.api_key || '', template_id: Number( provider.template_id || 0 ), parameter_name: provider.parameter_name || 'Code', otp_length: Number( provider.otp_length || 4 ), mobile: normalizeDigits( testMobile ) } : { username: provider.username || '', password: provider.password || '', body_id: Number( provider.body_id || 0 ), otp_length: Number( provider.otp_length || 4 ), mobile: normalizeDigits( testMobile ) };
+			var data = activeProvider === 'farazsms' ? { api_key: provider.api_key || '', pattern_code: provider.pattern_code || '', variable_name: provider.variable_name || 'code', line_number: provider.line_number || '90008361', otp_length: Number( props.length || 4 ), mobile: normalizeDigits( testMobile ) } : activeProvider === 'ippanel' ? { auth_method: provider.auth_method || 'api_key', api_key: provider.api_key || '', username: provider.username || '', password: provider.password || '', pattern_code: provider.pattern_code || '', variable_name: provider.variable_name || 'code', from_number: provider.from_number || '', otp_length: Number( props.length || 4 ), mobile: normalizeDigits( testMobile ) } : activeProvider === 'smsir' ? { api_key: provider.api_key || '', template_id: Number( provider.template_id || 0 ), parameter_name: provider.parameter_name || 'Code', otp_length: Number( props.length || 4 ), mobile: normalizeDigits( testMobile ) } : { username: provider.username || '', password: provider.password || '', body_id: Number( provider.body_id || 0 ), otp_length: Number( props.length || 4 ), mobile: normalizeDigits( testMobile ) };
 			var testPath = activeProvider === 'farazsms' ? config.farazTestPath : ( activeProvider === 'ippanel' ? config.ippanelTestPath : ( activeProvider === 'smsir' ? config.smsirTestPath : config.providerTestPath ) );
 			apiFetch( { path: testPath, method: 'POST', data: data } )
 				.then( function ( data ) { setTestState( { type: 'success', message: data.message || 'پیامک آزمایشی ارسال شد.' } ); } )
 				.catch( function ( error ) { setTestState( { type: 'error', message: error.message || 'ارسال پیامک آزمایشی ناموفق بود.' } ); } );
 		}
+		return h( 'section', { className: 'loginplus-settings-block' },
+				h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, props.title ), h( 'p', null, 'یک کد تصادفی با الگوی تنظیم‌شده به شماره زیر ارسال می‌شود.' ) ),
+				h( 'div', { className: 'loginplus-test-row' }, h( 'input', { type: 'tel', inputMode: 'numeric', placeholder: '09123456789', value: testMobile, onChange: function ( event ) { setTestMobile( normalizeDigits( event.target.value ).slice( 0, 11 ) ); } } ), h( 'button', { type: 'button', className: 'loginplus-button loginplus-button--secondary', disabled: testState.type === 'loading' || ! /^09\d{9}$/.test( testMobile ), onClick: sendTest }, testState.type === 'loading' ? 'در حال ارسال…' : 'ارسال پیامک تست' ) ),
+				testState.type !== 'idle' ? h( 'p', { className: 'loginplus-test-message is-' + testState.type, role: 'status' }, testState.message ) : null
+		);
+	}
 
-		return h( 'div', null,
-			h( 'section', { className: 'loginplus-settings-block' },
-				h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, 'انتخاب درگاه' ), h( 'p', null, 'سرویس ارسال پیامک افزونه را انتخاب کنید.' ) ),
-				h( 'div', { className: 'loginplus-provider-grid' }, [ [ 'melipayamak', 'M', 'ملی پیامک' ], [ 'farazsms', 'F', 'فراز اس‌ام‌اس' ], [ 'ippanel', 'IP', 'آی‌پی‌پنل' ], [ 'smsir', 'S', 'SMS.ir' ] ].map( function ( item ) { var selected = activeProvider === item[ 0 ]; return h( 'button', { key: item[ 0 ], type: 'button', className: 'loginplus-provider-card ' + ( selected ? 'is-active' : '' ), 'aria-pressed': selected, onClick: function () { selectProvider( item[ 0 ] ); } }, h( 'span', { className: 'loginplus-provider-card__mark' }, item[ 1 ] ), h( 'strong', null, item[ 2 ] ), h( 'small', null, selected ? 'درگاه فعال' : 'انتخاب درگاه' ) ); } ) )
-			),
-			h( 'section', { className: 'loginplus-settings-block' },
-				h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, 'تنظیمات اتصال' ), h( 'p', null, activeProvider === 'farazsms' ? 'اطلاعات API جدید فراز اس‌ام‌اس روی ایران پیامک را وارد کنید.' : ( activeProvider === 'ippanel' ? 'اطلاعات Edge API و الگوی تأییدشده آی‌پی‌پنل را وارد کنید.' : ( activeProvider === 'smsir' ? 'اطلاعات REST API پنل جدید و قالب ارسال سریع SMS.ir را وارد کنید.' : 'اطلاعات وب‌سرویس و الگوی تأییدشده ملی پیامک را وارد کنید.' ) ) ) ),
+	function ProviderConnection( props ) {
+		var passwordState = useState( false );
+		var showPassword = passwordState[ 0 ];
+		var setShowPassword = passwordState[ 1 ];
+		var activeProvider = props.name;
+		var provider = props.values[ activeProvider ] || {};
+		function update( key, value ) {
+			props.change( { ...props.values, [ activeProvider ]: { ...provider, [ key ]: value } } );
+		}
+		return h( 'section', { className: 'loginplus-settings-block' },
+				h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, props.backup ? 'تنظیمات اتصال پشتیبان' : 'تنظیمات اتصال' ), h( 'p', null, activeProvider === 'farazsms' ? 'اطلاعات API جدید فراز اس‌ام‌اس روی ایران پیامک را وارد کنید.' : ( activeProvider === 'ippanel' ? 'اطلاعات Edge API و الگوی تأییدشده آی‌پی‌پنل را وارد کنید.' : ( activeProvider === 'smsir' ? 'اطلاعات REST API پنل جدید و قالب ارسال سریع SMS.ir را وارد کنید.' : 'اطلاعات وب‌سرویس و الگوی تأییدشده ملی پیامک را وارد کنید.' ) ) ) ),
 				h( 'p', { className: 'loginplus-admin__notice' }, 'برای تکمیل خودکار کد در اندروید، انتهای الگوی پیامک باید مطابق Web OTP شامل @دامنه-سایت #کد باشد؛ نمونه: @example.com #1234' ),
 				activeProvider === 'smsir' ? h( 'div', { className: 'loginplus-form-grid' },
 					h( 'label', { className: 'loginplus-admin__field' }, h( 'span', null, 'API Key' ), h( 'span', { className: 'loginplus-password-field' }, h( 'input', { type: showPassword ? 'text' : 'password', autoComplete: 'new-password', dir: 'ltr', value: provider.api_key || '', onChange: function ( event ) { update( 'api_key', event.target.value ); } } ), h( 'button', { type: 'button', onClick: function () { setShowPassword( ! showPassword ); } }, showPassword ? 'مخفی' : 'نمایش' ) ) ),
@@ -295,18 +296,54 @@ import * as element from '@wordpress/element';
 					h( 'label', { className: 'loginplus-admin__field' }, h( 'span', { className: 'loginplus-admin__field-label' }, 'رمز عبور یا API Key' ), h( 'span', { className: 'loginplus-password-field' }, h( 'input', { type: showPassword ? 'text' : 'password', autoComplete: 'new-password', value: provider.password || '', onChange: function ( event ) { update( 'password', event.target.value ); } } ), h( 'button', { type: 'button', 'aria-label': showPassword ? 'مخفی کردن رمز' : 'نمایش رمز', 'aria-pressed': showPassword, onClick: function () { setShowPassword( ! showPassword ); } }, showPassword ? 'مخفی' : 'نمایش' ) ) ),
 					h( 'label', { className: 'loginplus-admin__field' }, h( 'span', { className: 'loginplus-admin__field-label' }, 'شناسه الگو (Body ID)' ), h( 'input', { type: 'number', min: 1, value: provider.body_id || '', onChange: function ( event ) { update( 'body_id', Number( event.target.value ) ); } } ) )
 			),
+			! props.backup && h( element.Fragment, null,
 			 h( 'div', { className: 'loginplus-admin__field' }, h( 'span', { className: 'loginplus-admin__field-label' }, 'تعداد ارقام کد تأیید' ), h( 'div', { className: 'loginplus-choice', role: 'group', 'aria-label': 'تعداد ارقام کد تأیید' }, [ 4, 5, 6 ].map( function ( length ) { var selected = Number( provider.otp_length || 4 ) === length; return h( 'button', { key: length, type: 'button', className: selected ? 'is-selected' : '', 'aria-pressed': selected, onClick: function () { update( 'otp_length', length ); } }, length + ' رقم' ); } ) ) )
 			, h( 'div', { className: 'loginplus-form-grid loginplus-provider-security' },
 				h( 'label', { className: 'loginplus-admin__field' }, h( 'span', null, 'زمان انقضای کد (ثانیه)' ), h( 'input', { type: 'number', min: 60, max: 600, value: provider.otp_expiry || 60, onChange: function ( event ) { update( 'otp_expiry', Number( event.target.value ) ); } } ), h( 'small', { className: 'loginplus-admin__help' }, 'بین ۶۰ تا ۶۰۰ ثانیه' ) ),
 				h( 'label', { className: 'loginplus-admin__field' }, h( 'span', null, 'حداکثر دریافت پیامک در یک ساعت' ), h( 'input', { type: 'number', min: 1, max: 20, value: provider.hourly_limit || 5, onChange: function ( event ) { update( 'hourly_limit', Number( event.target.value ) ); } } ), h( 'small', { className: 'loginplus-admin__help' }, 'بین ۱ تا ۲۰ درخواست' ) ),
 				h( 'div', { className: 'loginplus-admin__field' }, h( 'span', null, 'اعمال محدودیت براساس' ), h( CustomSelect, { value: provider.limit_by || 'both', options: [ { value: 'mobile', label: 'شماره موبایل' }, { value: 'ip', label: 'آدرس IP' }, { value: 'both', label: 'شماره موبایل و IP' } ], onChange: function ( value ) { update( 'limit_by', value ); } } ) )
 			)
-			),
-			h( 'section', { className: 'loginplus-settings-block' },
-				h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, 'ارسال آزمایشی' ), h( 'p', null, 'یک کد تصادفی با الگوی تنظیم‌شده به شماره زیر ارسال می‌شود.' ) ),
-				h( 'div', { className: 'loginplus-test-row' }, h( 'input', { type: 'tel', inputMode: 'numeric', placeholder: '09123456789', value: testMobile, onChange: function ( event ) { setTestMobile( normalizeDigits( event.target.value ).slice( 0, 11 ) ); } } ), h( 'button', { type: 'button', className: 'loginplus-button loginplus-button--secondary', disabled: testState.type === 'loading' || ! /^09\d{9}$/.test( testMobile ), onClick: sendTest }, testState.type === 'loading' ? 'در حال ارسال…' : 'ارسال پیامک تست' ) ),
-				testState.type !== 'idle' ? h( 'p', { className: 'loginplus-test-message is-' + testState.type, role: 'status' }, testState.message ) : null
 			)
+		);
+	}
+
+	function ProviderSettings( props ) {
+		var values = props.values;
+		var primary = values.active_provider || 'melipayamak';
+		var backup = values.backup_provider || '';
+		var enabled = !! values.backup_enabled;
+		var length = ( values[ primary ] || {} ).otp_length || 4;
+
+		function selectPrimary( name ) {
+			props.change( { ...values, active_provider: name, backup_provider: name === backup ? '' : backup } );
+		}
+		return h( 'div', null,
+			h( 'section', { className: 'loginplus-settings-block' },
+				h( 'div', { className: 'loginplus-section-heading' }, h( 'h3', null, 'انتخاب درگاه اصلی' ) ),
+				providerCards( primary, selectPrimary )
+			),
+			h( ProviderConnection, { ...props, key: primary, name: primary } ),
+			h( 'section', { className: 'loginplus-settings-block' },
+				h( 'label', { className: 'loginplus-toggle-row loginplus-backup-toggle' },
+					h( 'span', null,
+						h( 'strong', null, 'فعال‌سازی درگاه پیامکی پشتیبان' ),
+						h( 'small', null, 'اگر تنظیمات درگاه اصلی ناقص باشد یا درگاه درخواست را رد کند، پشتیبان همان کد را ارسال می‌کند.' )
+					),
+					h( 'input', { type: 'checkbox', checked: enabled, onChange: function ( event ) {
+						props.change( { ...values, backup_enabled: event.target.checked } );
+					} } ),
+					h( 'span', { className: 'loginplus-toggle', 'aria-hidden': 'true' } )
+				),
+				enabled && h( 'div', { className: 'loginplus-section-heading' },
+					h( 'p', null, 'درگاه پشتیبان را انتخاب کنید. تعداد ارقام، اعتبار کد و محدودیت ارسال برای هر دو درگاه مشترک است.' )
+				),
+				enabled && providerCards( backup, function ( name ) {
+					props.change( { ...values, backup_provider: name } );
+				}, primary )
+			),
+			enabled && backup && h( ProviderConnection, { ...props, key: 'backup-' + backup, name: backup, backup: true } ),
+			h( ProviderTest, { key: 'test-' + primary, name: primary, values: values, length: length, title: 'ارسال آزمایشی درگاه اصلی' } ),
+			enabled && backup && h( ProviderTest, { key: 'test-backup-' + backup, name: backup, values: values, length: length, title: 'ارسال آزمایشی درگاه پشتیبان' } )
 		);
 	}
 
@@ -526,9 +563,9 @@ import * as element from '@wordpress/element';
 		var currentLabel = tabs.filter( function ( tab ) { return tab[ 0 ] === active; } )[ 0 ][ 1 ];
 		return h( 'div', { className: 'loginplus-admin', dir: 'rtl' },
 			status === 'saved' ? h( 'div', { className: 'loginplus-toast', role: 'status', 'aria-live': 'polite' }, h( 'span', { className: 'loginplus-toast__icon', 'aria-hidden': 'true' }, '✓' ), h( 'span', null, 'تنظیمات با موفقیت ذخیره شد.' ) ) : null,
-			h( 'header', { className: 'loginplus-admin__header' }, h( 'div', null, h( 'img', { className: 'loginplus-admin__brand-logo', src: config.adminLogo, alt: 'لاگین پلاس' } ), h( 'p', null, 'ورود و عضویت هوشمند با شماره موبایل' ) ), h( 'span', { className: 'loginplus-admin__version' }, 'نسخه 0.1.0' ) ),
+			h( 'header', { className: 'loginplus-admin__header' }, h( 'div', null, h( 'img', { className: 'loginplus-admin__brand-logo', src: config.adminLogo, alt: 'لاگین پلاس' } ), h( 'p', null, 'ورود و عضویت هوشمند با شماره موبایل' ) ), h( 'span', { className: 'loginplus-admin__version' }, 'نسخه 0.2.0' ) ),
 			h( 'div', { className: 'loginplus-admin__layout' }, h( 'nav', { className: 'loginplus-admin__tabs', 'aria-label': 'بخش‌های تنظیمات' }, tabs.map( function ( tab ) { return h( 'button', { key: tab[ 0 ], type: 'button', className: active === tab[ 0 ] ? 'is-active' : '', onClick: function () { setActive( tab[ 0 ] ); } }, h( 'span', { className: 'loginplus-admin__tab-icon' }, h( TabIcon, { name: tab[ 0 ] } ) ), h( 'span', { className: 'loginplus-admin__tab-label' }, tab[ 1 ] ) ); } ) ),
-				h( 'main', { className: 'loginplus-admin__content' }, h( 'h2', null, currentLabel ), renderContent(), h( 'div', { className: 'loginplus-admin__actions' }, h( 'button', { type: 'button', className: 'loginplus-button loginplus-button--primary', disabled: status === 'saving' || status === 'loading', onClick: saveCurrentTab }, status === 'saving' ? 'در حال ذخیره…' : 'ذخیره همین بخش' ), status === 'error' ? h( 'span', { className: 'loginplus-admin__error' }, 'انجام درخواست ممکن نشد.' ) : null ) ) )
+				h( 'main', { className: 'loginplus-admin__content' }, h( 'h2', null, currentLabel ), renderContent(), h( 'div', { className: 'loginplus-admin__actions' }, h( 'button', { type: 'button', className: 'loginplus-button loginplus-button--primary', disabled: status === 'saving' || status === 'loading' || ( active === 'provider' && values.backup_enabled && ! values.backup_provider ), onClick: saveCurrentTab }, status === 'saving' ? 'در حال ذخیره…' : 'ذخیره همین بخش' ), status === 'error' ? h( 'span', { className: 'loginplus-admin__error' }, 'انجام درخواست ممکن نشد.' ) : null ) ) )
 		);
 	}
 

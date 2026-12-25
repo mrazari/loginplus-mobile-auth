@@ -218,6 +218,8 @@
 .loginplus-login-modes button.is-selected { border-color: var(--lp-primary); background: var(--lp-primary-soft); box-shadow: 0 0 0 3px rgba(102, 75, 228, .08); }
 .loginplus-login-modes strong { font-size: 13px; }
 .loginplus-login-modes small { color: var(--lp-muted); font-size: 11px; font-weight: 400; }
+.loginplus-backup-toggle { max-width: none; }
+.loginplus-backup-toggle + .loginplus-section-heading { margin-top: 12px; }
 .loginplus-persistent-login { max-width: none; margin-top: 14px; }
 .loginplus-field-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 90px; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid #f0eef5; }
 .loginplus-field-row:last-child { border-bottom: 0; }

@@ -12,6 +12,8 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 final class Ippanel_Provider {
+	public function __construct( private int $timeout = 15 ) {}
+
 	private const ENDPOINT        = 'https://edge.ippanel.com/v1/api/send';
 	private const LEGACY_ENDPOINT = 'https://ippanel.com/patterns/pattern';
 
@@ -44,7 +46,7 @@ final class Ippanel_Provider {
 		$response  = wp_remote_post(
 			self::ENDPOINT,
 			array(
-				'timeout'     => 15,
+				'timeout'     => $this->timeout,
 				'redirection' => 0,
 				'headers'     => array(
 					'Authorization' => $api_key,
@@ -68,6 +70,9 @@ final class Ippanel_Provider {
 		}
 		$status_code = wp_remote_retrieve_response_code( $response );
 		$data        = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $status_code >= 500 || ( $status_code >= 300 && $status_code < 400 ) || $status_code < 200 || in_array( (int) $status_code, array( 408, 409, 425, 429 ), true ) || ( $status_code < 300 && ( ! isset( $data['meta']['status'] ) ) ) ) {
+			return new WP_Error( 'loginplus_delivery_unknown', __( 'وضعیت ارسال پیامک مشخص نیست.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
+		}
 		$accepted    = is_array( $data ) && true === ( $data['meta']['status'] ?? false );
 		if ( $status_code < 200 || $status_code >= 300 || ! $accepted ) {
 			$message = is_array( $data ) && is_scalar( $data['meta']['message'] ?? null ) ? sanitize_text_field( (string) $data['meta']['message'] ) : '';
@@ -112,7 +117,7 @@ final class Ippanel_Provider {
 		$response = wp_remote_post(
 			$url,
 			array(
-				'timeout'     => 15,
+				'timeout'     => $this->timeout,
 				'redirection' => 0,
 				'headers'     => array( 'Accept' => 'application/json' ),
 				'body'        => array( $variable => $code ),
@@ -125,6 +130,9 @@ final class Ippanel_Provider {
 		$status = wp_remote_retrieve_response_code( $response );
 		$body   = trim( wp_remote_retrieve_body( $response ) );
 		$data   = json_decode( $body, true );
+		if ( $status >= 500 || ( $status >= 300 && $status < 400 ) || $status < 200 || in_array( (int) $status, array( 408, 409, 425, 429 ), true ) || ( $status < 300 && ( '' === $body || null === $data || array() === $data ) ) ) {
+			return new WP_Error( 'loginplus_delivery_unknown', __( 'وضعیت ارسال پیامک مشخص نیست.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
+		}
 		$failed = $status < 200 || $status >= 300 || '' === $body || false === $data || ( is_array( $data ) && ( false === ( $data['status'] ?? true ) || isset( $data['error'] ) ) );
 		if ( $failed ) {
 			$message = is_array( $data ) && is_scalar( $data['message'] ?? null ) ? sanitize_text_field( (string) $data['message'] ) : '';

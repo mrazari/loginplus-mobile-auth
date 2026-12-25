@@ -37,7 +37,7 @@ final class Registration_Service {
 		}
 		$role = sanitize_key( $general['registration_role'] ?? Settings::default_registration_role() );
 		$role = isset( $roles[ $role ] ) ? $role : Settings::default_registration_role();
-		if ( ! $tokens->consume( absint( $record['id'] ) ) ) {
+		if ( ! $tokens->reserve_registration( $record ) ) {
 			return new WP_Error( 'loginplus_invalid_registration', __( 'این درخواست ثبت‌نام قبلاً استفاده شده است.', 'loginplus-mobile-auth' ), array( 'status' => 409 ) );
 		}
 
@@ -52,13 +52,13 @@ final class Registration_Service {
 			)
 		);
 		if ( is_wp_error( $user_id ) ) {
+			$tokens->release_registration( $record );
 			return new WP_Error( 'loginplus_registration_failed', __( 'ساخت حساب کاربری انجام نشد.', 'loginplus-mobile-auth' ), array( 'status' => 500 ) );
 		}
 
 		$identity = new Identity_Repository();
 		if ( ! $identity->attach_mobile( $user_id, (string) $record['target'] ) ) {
-			require_once ABSPATH . 'wp-admin/includes/user.php';
-			wp_delete_user( $user_id );
+			$this->rollback( $tokens, $record, $user_id );
 			return new WP_Error( 'loginplus_mobile_exists', __( 'این شماره موبایل به حساب دیگری متصل است.', 'loginplus-mobile-auth' ), array( 'status' => 409 ) );
 		}
 		update_user_meta( $user_id, 'loginplus_mobile', $record['target'] );
@@ -72,9 +72,29 @@ final class Registration_Service {
 				update_user_meta( $user_id, 'loginplus_' . $field['key'], $validated[ $key ] );
 			}
 		}
-		do_action( 'loginplus_user_registered', $user_id );
 		$user = get_user_by( 'id', $user_id );
-		return $user instanceof WP_User ? array( 'user' => $user, 'redirect_to' => (string) $record['redirect_to'] ) : new WP_Error( 'loginplus_registration_failed', __( 'ساخت حساب کاربری انجام نشد.', 'loginplus-mobile-auth' ), array( 'status' => 500 ) );
+		if ( ! $user instanceof WP_User || $record['target'] !== get_user_meta( $user_id, 'loginplus_mobile', true ) || '1' !== (string) get_user_meta( $user_id, 'loginplus_mobile_verified', true ) || ! $tokens->finish_registration( $record ) ) {
+			$this->rollback( $tokens, $record, $user_id );
+			return new WP_Error( 'loginplus_registration_failed', __( 'ساخت حساب کاربری انجام نشد.', 'loginplus-mobile-auth' ), array( 'status' => 500 ) );
+		}
+		do_action( 'loginplus_user_registered', $user_id );
+		return array( 'user' => $user, 'redirect_to' => (string) $record['redirect_to'] );
+	}
+
+	private function rollback( Challenge_Repository $tokens, array $record, int $user_id ): void {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		if ( is_multisite() ) {
+			// Never remove a network account that has acquired another site membership.
+			if ( array_diff( array_keys( get_blogs_of_user( $user_id, true ) ), array( get_current_blog_id() ) ) ) {
+				return;
+			}
+			require_once ABSPATH . 'wp-admin/includes/ms.php';
+			wpmu_delete_user( $user_id );
+		} else {
+			wp_delete_user( $user_id );
+		}
+		( new Identity_Repository() )->delete_orphaned_identity( $user_id );
+		$tokens->release_registration( $record, $user_id );
 	}
 
 	private function username( string $mobile, string $format ): string {

@@ -12,6 +12,8 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 final class Smsir_Provider {
+	public function __construct( private int $timeout = 15 ) {}
+
 	private const ENDPOINT = 'https://api.sms.ir/v1/send/verify';
 
 	public function send_verify( string $api_key, int $template_id, string $mobile, string $parameter_name, string $code ): array|WP_Error {
@@ -26,7 +28,7 @@ final class Smsir_Provider {
 		$response = wp_remote_post(
 			self::ENDPOINT,
 			array(
-				'timeout'     => 15,
+				'timeout'     => $this->timeout,
 				'redirection' => 0,
 				'headers'     => array(
 					'X-API-KEY'    => $api_key,
@@ -47,6 +49,9 @@ final class Smsir_Provider {
 		}
 		$status_code = wp_remote_retrieve_response_code( $response );
 		$data        = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $status_code >= 500 || ( $status_code >= 300 && $status_code < 400 ) || $status_code < 200 || in_array( (int) $status_code, array( 408, 409, 425, 429 ), true ) || ( $status_code < 300 && ( ! isset( $data['status'] ) ) ) ) {
+			return new WP_Error( 'loginplus_delivery_unknown', __( 'وضعیت ارسال پیامک مشخص نیست.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
+		}
 		if ( $status_code < 200 || $status_code >= 300 || ! is_array( $data ) || 1 !== (int) ( $data['status'] ?? 0 ) ) {
 			$message = is_array( $data ) && is_scalar( $data['message'] ?? null ) ? sanitize_text_field( (string) $data['message'] ) : '';
 			return new WP_Error( 'loginplus_smsir_rejected', $message ?: __( 'ارسال پیامک توسط SMS.ir پذیرفته نشد.', 'loginplus-mobile-auth' ), array( 'status' => 400 ) );

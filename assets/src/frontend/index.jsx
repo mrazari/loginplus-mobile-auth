@@ -32,7 +32,7 @@ import * as element from '@wordpress/element';
 	function request( url, data ) {
 		return window.fetch( url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( data ) } ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( payload ) {
-				if ( ! response.ok ) { throw new Error( payload.message || 'انجام درخواست ممکن نشد.' ); }
+				if ( ! response.ok ) { var failure = new Error( payload.message || 'انجام درخواست ممکن نشد.' ); failure.retryAfter = Number( payload.data && payload.data.retry_after ); failure.code = payload.code; throw failure; }
 				return payload;
 			} );
 		} );
@@ -61,9 +61,17 @@ import * as element from '@wordpress/element';
 		var statusState = useState( { type: 'idle', message: '' } );
 		var status = statusState[ 0 ];
 		var setStatus = statusState[ 1 ];
-		var countdownState = useState( 0 );
-		var countdown = countdownState[ 0 ];
-		var setCountdown = countdownState[ 1 ];
+		var [ resendAt, setResendAt ] = useState( 0 );
+		var [ expiresAt, setExpiresAt ] = useState( 0 );
+		var [ now, setNow ] = useState( Date.now() );
+		var countdown = Math.max( 0, Math.ceil( ( resendAt - now ) / 1000 ) );
+		var validity = Math.max( 0, Math.ceil( ( expiresAt - now ) / 1000 ) );
+		var [ recovering, setRecovering ] = useState( false );
+		var [ resetToken, setResetToken ] = useState( '' );
+		var [ newPassword, setNewPassword ] = useState( '' );
+		var [ repeat, setRepeat ] = useState( '' );
+		var [ showNew, setShowNew ] = useState( false );
+		var [ showRepeat, setShowRepeat ] = useState( false );
 		var passwordState = useState( '' );
 		var password = passwordState[ 0 ];
 		var setPassword = passwordState[ 1 ];
@@ -97,13 +105,13 @@ import * as element from '@wordpress/element';
 				if ( credential && credential.code ) { fillCode( credential.code ); }
 			} ).catch( function () {} );
 			return function () { controller.abort(); };
-		}, [ step, otpLength ] );
+		}, [ step, otpLength, challenge ] );
 
 		useEffect( function () {
-			if ( step !== 'otp' || countdown <= 0 ) { return undefined; }
-			var timer = window.setTimeout( function () { setCountdown( countdown - 1 ); }, 1000 );
+			if ( step !== 'otp' || ( countdown <= 0 && validity <= 0 ) ) { return undefined; }
+			var timer = window.setTimeout( function () { setNow( Date.now() ); }, 1000 );
 			return function () { window.clearTimeout( timer ); };
-		}, [ step, countdown ] );
+		}, [ step, now, resendAt, expiresAt ] );
 
 		useEffect( function () {
 			if ( ! config.locationEnabled || ! config.locationStatusUrl ) { return undefined; }
@@ -137,18 +145,24 @@ import * as element from '@wordpress/element';
 		}
 
 		function sendCode( event ) {
+			var recovery = step === 'password' || ( step === 'otp' && recovering );
 			if ( event && event.preventDefault ) { event.preventDefault(); }
 			if ( ! valid || status.type === 'loading' ) { return; }
 			setStatus( { type: 'loading', message: 'در حال ارسال کد تأیید…' } );
-			request( config.challengeUrl, { mobile: phone, redirect_to: config.redirectTo || '' } ).then( function ( data ) {
+			request( recovery ? config.recoveryUrl.send : config.challengeUrl, { mobile: phone, redirect_to: config.redirectTo || '' } ).then( function ( data ) {
+				setRecovering( recovery );
+				setPassword( '' );
 				setChallenge( data.challenge );
 				setOtpLength( Number( data.length || 4 ) );
 				setCode( [] );
-				setCountdown( Number( data.expires_in || 180 ) );
+				var received = Date.now();
+				setNow( received );
+				setResendAt( received + Number( data.resend_after ?? 60 ) * 1000 );
+				setExpiresAt( received + Number( data.expires_in ) * 1000 );
 				setStep( 'otp' );
-				setStatus( { type: 'success', message: 'کد تأیید ارسال شد.' } );
+				setStatus( { type: 'success', message: recovery ? texts.reset_notice : data.delivery_unknown ? 'وضعیت ارسال مشخص نیست. اگر کد را دریافت کردید آن را وارد کنید.' : 'کد تأیید ارسال شد.' } );
 				window.setTimeout( function () { if ( inputRefs.current[ 0 ] ) { inputRefs.current[ 0 ].focus(); } }, 80 );
-			} ).catch( function ( error ) { setStatus( { type: 'error', message: error.message } ); } );
+			} ).catch( function ( error ) { if ( error.retryAfter > 0 ) { setNow( Date.now() ); setResendAt( Date.now() + error.retryAfter * 1000 ); } setStatus( { type: 'error', message: error.message } ); } );
 		}
 
 		function verify( suppliedCode ) {
@@ -156,7 +170,14 @@ import * as element from '@wordpress/element';
 			if ( value.length !== otpLength || status.type === 'loading' ) { return; }
 			if ( abortRef.current ) { abortRef.current.abort(); }
 			setStatus( { type: 'loading', message: 'در حال بررسی کد…' } );
-			request( config.verifyUrl, { challenge: challenge, code: value } ).then( function ( data ) {
+			request( recovering ? config.recoveryUrl.verify : config.verifyUrl, { challenge: challenge, code: value } ).then( function ( data ) {
+				if ( recovering && data.reset_token ) {
+					setResetToken( data.reset_token );
+					setCode( [] );
+					setStep( 'reset' );
+					setStatus( { type: 'idle', message: '' } );
+					return;
+				}
 				if ( data.authenticated ) { redirectWithToast( data.redirect, 'ورود موفق بود؛ در حال انتقال…' ); return; }
 				if ( data.registration_required ) {
 					if ( registration.collected || ! hasRegistrationFields( data.fields ) ) { completeRegistration( data.token, registration.values ); return; }
@@ -164,6 +185,54 @@ import * as element from '@wordpress/element';
 				}
 				setStatus( { type: 'success', message: data.message || 'شماره موبایل تأیید شد.' } );
 			} ).catch( function ( error ) { setStatus( { type: 'error', message: error.message } ); } );
+		}
+
+		function startOver() {
+			if ( status.type === 'loading' ) { return; }
+			setRecovering( false );
+			setResetToken( '' );
+			setNewPassword( '' );
+			setRepeat( '' );
+			setShowNew( false );
+			setShowRepeat( false );
+			setPassword( '' );
+			setShowPassword( false );
+			setChallenge( '' );
+			setCode( [] );
+			setStatus( { type: 'idle', message: '' } );
+			setStep( 'phone' );
+		}
+
+		function resetPassword( event ) {
+			event.preventDefault();
+			if ( ! resetToken || status.type === 'loading' ) { return; }
+			if ( newPassword !== repeat || Array.from( newPassword ).length < 8 || newPassword.trim() !== newPassword ) {
+				setStatus( { type: 'error', message: 'هر دو رمز باید یکسان و حداقل ۸ کاراکتر باشند و ابتدا یا انتهای آن‌ها فاصله نباشد.' } );
+				return;
+			}
+			setStatus( { type: 'loading', message: 'در حال تغییر رمز…' } );
+			request( config.recoveryUrl.reset, { token: resetToken, password: newPassword, repeat: repeat } ).then( function ( data ) {
+				setResetToken( '' );
+				setNewPassword( '' );
+				setRepeat( '' );
+				redirectWithToast( data.redirect, 'رمز تغییر کرد. در حال ورود…' );
+			} ).catch( function ( error ) {
+				if ( [ 'loginplus_reset_invalid', 'loginplus_reset_login', 'loginplus_reset_failed' ].includes( error.code ) ) {
+					startOver();
+				}
+				setStatus( { type: 'error', message: error.message } );
+			} );
+		}
+
+		function resetField( id, label, value, update, visible, toggle ) {
+			return h( element.Fragment, null,
+				h( 'label', { className: 'loginplus-auth__label', htmlFor: id }, label ),
+				h( 'div', { className: 'loginplus-auth__phone loginplus-auth__password-field' },
+					h( 'input', { id: id, type: visible ? 'text' : 'password', autoComplete: 'new-password', value: value, maxLength: 4096,
+						onChange: function ( event ) { update( event.target.value ); } } ),
+					h( 'button', { type: 'button', 'aria-pressed': visible, onClick: function () { toggle( ! visible ); } }, visible ? 'مخفی' : 'نمایش' )
+				)
+			);
 		}
 
 		function passwordLogin( event ) {
@@ -238,7 +307,7 @@ import * as element from '@wordpress/element';
 			return h( 'p', null, parts[ 0 ], h( 'bdi', { className: 'loginplus-auth__number' }, toFaDigits( formatPhone( phone ) ) ), parts.slice( 1 ).join( '{phone}' ) );
 		}
 
-		function countdownText() {
+		function countdownText( countdown ) {
 			var minutes = Math.floor( countdown / 60 );
 			var seconds = String( countdown % 60 ).padStart( 2, '0' );
 			return toFaDigits( minutes + ':' + seconds );
@@ -252,7 +321,7 @@ import * as element from '@wordpress/element';
 		] : h( 'svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }, h( 'path', { d: 'M9 18l6-6-6-6' } ) );
 		return h( 'main', { className: 'loginplus-auth ' + ( isSplitTheme ? 'is-theme-2' : ( isOptionsTheme ? 'is-theme-3' : 'is-theme-1' ) ), dir: 'rtl' },
 			h( 'section', { className: 'loginplus-auth__card', 'aria-labelledby': 'loginplus-title' },
-				h( 'div', { className: 'loginplus-auth__top' }, h( 'button', { type: 'button', className: 'loginplus-auth__back', 'aria-label': 'بازگشت', onClick: function () { if ( step !== 'phone' ) { setStep( 'phone' ); setStatus( { type: 'idle', message: '' } ); } else { window.history.back(); } } }, backContent ) ),
+				h( 'div', { className: 'loginplus-auth__top' }, h( 'button', { type: 'button', className: 'loginplus-auth__back', 'aria-label': 'بازگشت', onClick: function () { if ( step !== 'phone' ) { startOver(); } else { window.history.back(); } } }, backContent ) ),
 				h( Logo ),
 				step === 'phone' ? h( element.Fragment, null,
 					h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.title || 'خوش آمدید' ), h( 'p', null, texts.subtitle || 'برای ادامه، شماره موبایل خود را وارد کنید' ) ),
@@ -260,12 +329,22 @@ import * as element from '@wordpress/element';
 					isSplitTheme && locationNotice ? h( 'div', { className: 'loginplus-auth__location-notice', role: 'alert' }, h( 'span', { 'aria-hidden': 'true' }, '!' ), h( 'p', null, locationNotice ) ) : null,
 					config.termsUrl ? h( 'p', { className: 'loginplus-auth__terms' }, ( texts.terms_prefix || 'ادامه به معنای پذیرش' ) + ' ', h( 'a', { href: config.termsUrl, target: '_blank', rel: 'noopener noreferrer' }, texts.terms_link || 'قوانین و مقررات' ), ' ' + ( texts.terms_suffix || 'است' ) ) : null,
 					! isSplitTheme && locationNotice ? h( 'div', { className: 'loginplus-auth__location-notice', role: 'alert' }, h( 'span', { 'aria-hidden': 'true' }, '!' ), h( 'p', null, locationNotice ) ) : null
-				) : step === 'method' ? h( element.Fragment, null, h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.method_title || 'روش ورود را انتخاب کنید' ), h( 'p', null, h( 'bdi', { className: 'loginplus-auth__number' }, toFaDigits( formatPhone( phone ) ) ) ) ), h( 'div', { className: 'loginplus-auth__methods' }, h( 'button', { type: 'button', onClick: sendCode }, texts.otp_method || 'ورود با کد پیامکی' ), h( 'button', { type: 'button', onClick: function () { setStep( 'password' ); } }, texts.password_method || 'ورود با رمز عبور' ) ) ) : step === 'password' ? h( element.Fragment, null, h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.password_method || 'ورود با رمز عبور' ), h( 'button', { type: 'button', className: 'loginplus-auth__change-number', onClick: function () { setStep( 'phone' ); } }, texts.change_phone || 'تغییر شماره' ) ), h( 'form', { onSubmit: passwordLogin }, h( 'label', { className: 'loginplus-auth__label', htmlFor: 'loginplus-password' }, texts.password_label || 'رمز عبور' ), h( 'div', { className: 'loginplus-auth__phone loginplus-auth__password-field' }, h( 'input', { id: 'loginplus-password', type: showPassword ? 'text' : 'password', autoComplete: 'current-password', value: password, placeholder: texts.password_placeholder || '', onChange: function ( event ) { setPassword( event.target.value ); } } ), h( 'button', { type: 'button', 'aria-label': showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور', 'aria-pressed': showPassword, onClick: function () { setShowPassword( ! showPassword ); } }, showPassword ? 'مخفی' : 'نمایش' ) ), h( 'button', { className: 'loginplus-auth__submit', type: 'submit', disabled: ! password || status.type === 'loading' }, texts.password_submit || 'ورود به حساب' ) ) ) : step === 'registration' ? h( element.Fragment, null, h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.registration_title || 'تکمیل ثبت‌نام' ) ), h( 'form', { className: 'loginplus-auth__registration', noValidate: true, onSubmit: submitRegistration }, registrationFields(), h( 'button', { className: 'loginplus-auth__submit', type: 'submit', disabled: status.type === 'loading' }, registration.token ? ( texts.registration_submit || 'ساخت حساب کاربری' ) : ( texts.continue_button || 'ادامه' ) ) ) ) : h( element.Fragment, null,
-					h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.otp_title || 'کد تأیید' ), otpDescription(), h( 'button', { type: 'button', className: 'loginplus-auth__change-number', onClick: function () { setStep( 'phone' ); setCode( [] ); setStatus( { type: 'idle', message: '' } ); } }, texts.change_phone || 'تغییر شماره' ) ),
+				) : step === 'method' ? h( element.Fragment, null, h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.method_title || 'روش ورود را انتخاب کنید' ), h( 'p', null, h( 'bdi', { className: 'loginplus-auth__number' }, toFaDigits( formatPhone( phone ) ) ) ) ), h( 'div', { className: 'loginplus-auth__methods' }, h( 'button', { type: 'button', onClick: sendCode }, texts.otp_method || 'ورود با کد پیامکی' ), h( 'button', { type: 'button', onClick: function () { setStep( 'password' ); } }, texts.password_method || 'ورود با رمز عبور' ) ) ) : step === 'password' ? h( element.Fragment, null, h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.password_method || 'ورود با رمز عبور' ), h( 'button', { type: 'button', className: 'loginplus-auth__change-number', onClick: startOver }, texts.change_phone || 'تغییر شماره' ) ), h( 'form', { onSubmit: passwordLogin }, h( 'label', { className: 'loginplus-auth__label', htmlFor: 'loginplus-password' }, texts.password_label || 'رمز عبور' ), h( 'div', { className: 'loginplus-auth__phone loginplus-auth__password-field' }, h( 'input', { id: 'loginplus-password', type: showPassword ? 'text' : 'password', autoComplete: 'current-password', value: password, placeholder: texts.password_placeholder || '', onChange: function ( event ) { setPassword( event.target.value ); } } ), h( 'button', { type: 'button', 'aria-label': showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور', 'aria-pressed': showPassword, onClick: function () { setShowPassword( ! showPassword ); } }, showPassword ? 'مخفی' : 'نمایش' ) ), h( 'button', { className: 'loginplus-auth__submit', type: 'submit', disabled: ! password || status.type === 'loading' }, texts.password_submit || 'ورود به حساب' ),
+					config.recoveryUrl && h( 'button', { type: 'button', className: 'loginplus-auth__change-number', disabled: status.type === 'loading', onClick: sendCode }, texts.forgot_password )
+				) ) : step === 'reset' ? h( element.Fragment, null,
+					h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.reset_title ) ),
+					h( 'form', { className: 'loginplus-auth__reset', onSubmit: resetPassword },
+						resetField( 'loginplus-new', texts.new_password, newPassword, setNewPassword, showNew, setShowNew ),
+						resetField( 'loginplus-repeat', texts.repeat_password, repeat, setRepeat, showRepeat, setShowRepeat ),
+						h( 'button', { type: 'submit', className: 'loginplus-auth__submit', disabled: ! newPassword || ! repeat || status.type === 'loading' }, texts.reset_submit )
+					)
+				) : step === 'registration' ? h( element.Fragment, null, h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.registration_title || 'تکمیل ثبت‌نام' ) ), h( 'form', { className: 'loginplus-auth__registration', noValidate: true, onSubmit: submitRegistration }, registrationFields(), h( 'button', { className: 'loginplus-auth__submit', type: 'submit', disabled: status.type === 'loading' }, registration.token ? ( texts.registration_submit || 'ساخت حساب کاربری' ) : ( texts.continue_button || 'ادامه' ) ) ) ) : h( element.Fragment, null,
+					h( 'div', { className: 'loginplus-auth__head' }, h( 'h1', { id: 'loginplus-title' }, texts.otp_title || 'کد تأیید' ), otpDescription(), h( 'button', { type: 'button', className: 'loginplus-auth__change-number', onClick: function () { startOver(); } }, texts.change_phone || 'تغییر شماره' ) ),
 					h( 'form', { noValidate: true, onSubmit: function ( event ) { event.preventDefault(); verify(); } },
 						h( 'div', { className: 'loginplus-auth__otp', dir: 'ltr' }, Array.from( { length: otpLength }, function ( unused, index ) { return h( 'input', { key: index, ref: function ( node ) { inputRefs.current[ index ] = node; }, type: 'text', inputMode: 'numeric', autoComplete: index === 0 ? 'one-time-code' : 'off', maxLength: 1, value: toFaDigits( code[ index ] || '' ), 'aria-label': 'رقم ' + toFaDigits( index + 1 ), onChange: function ( event ) { updateDigit( index, event.target.value ); }, onKeyDown: function ( event ) { if ( event.key === 'Backspace' && ! code[ index ] && index > 0 ) { inputRefs.current[ index - 1 ].focus(); } }, onPaste: function ( event ) { event.preventDefault(); fillCode( event.clipboardData.getData( 'text' ) ); } } ); } ) ),
 						h( 'button', { className: 'loginplus-auth__submit', type: 'submit', disabled: code.join( '' ).length !== otpLength || status.type === 'loading' }, texts.verify_button || 'تأیید و ادامه' ),
-						countdown > 0 ? h( 'p', { className: 'loginplus-auth__countdown' }, 'اعتبار کد ', h( 'bdi', null, countdownText() ) ) : h( 'button', { type: 'button', className: 'loginplus-auth__resend', disabled: status.type === 'loading', onClick: sendCode }, texts.resend_button || 'ارسال مجدد کد' )
+						validity !== countdown ? h( 'p', { className: 'loginplus-auth__countdown' }, validity ? 'اعتبار کد ' + countdownText( validity ) : 'اعتبار کد تمام شد.' ) : null,
+						countdown > 0 ? h( 'p', { className: 'loginplus-auth__countdown' }, 'ارسال مجدد تا ', h( 'bdi', null, countdownText( countdown ) ) ) : h( 'button', { type: 'button', className: 'loginplus-auth__resend', disabled: status.type === 'loading', onClick: sendCode }, texts.resend_button || 'ارسال مجدد کد' )
 					)
 				)
 			),

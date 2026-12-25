@@ -10,4 +10,4 @@ Include the affected version, environment, impact and safe steps to reproduce th
 
 ## Supported versions
 
-This document accompanies version 0.1.0. No specific support window or response-time commitment is established here. Check the [official WordPress listing](https://wordpress.org/plugins/loginplus-mobile-auth/) for the latest available release and use the newest applicable security updates.
+This document accompanies version 0.2.0. No specific support window or response-time commitment is established here. Check the [official WordPress listing](https://wordpress.org/plugins/loginplus-mobile-auth/) for the latest available release and use the newest applicable security updates.

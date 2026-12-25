@@ -37,7 +37,8 @@ final class Settings {
 				'otp_title' => 'کد تأیید', 'otp_description' => 'کد ارسال‌شده به شماره {phone} را وارد کنید',
 				'verify_button' => 'تأیید و ادامه', 'resend_button' => 'ارسال مجدد کد',
 				'method_title' => 'روش ورود را انتخاب کنید', 'otp_method' => 'ورود با کد پیامکی', 'password_method' => 'ورود با رمز عبور',
-				'password_label' => 'رمز عبور', 'password_placeholder' => 'رمز عبور خود را وارد کنید', 'password_submit' => 'ورود به حساب',
+				'password_label' => 'رمز عبور', 'password_placeholder' => 'رمز عبور خود را وارد کنید', 'forgot_password' => 'رمز عبور خود را فراموش کرده‌اید؟', 'reset_title' => 'تغییر رمز عبور', 'new_password' => 'رمز عبور جدید', 'repeat_password' => 'تکرار رمز عبور جدید', 'reset_submit' => 'تغییر رمز و ورود', 'reset_notice' => 'در صورت امکان بازیابی، کد تأیید برای شما ارسال می‌شود.',
+				'password_submit' => 'ورود به حساب',
 				'change_phone' => 'تغییر شماره', 'registration_title' => 'تکمیل ثبت‌نام', 'registration_submit' => 'ساخت حساب کاربری',
 				'registration_password_label' => 'رمز عبور', 'registration_password_placeholder' => 'حداقل ۸ کاراکتر',
 			),
@@ -75,6 +76,7 @@ final class Settings {
 			),
 			'fields'   => array(
 				'login_mode'          => 'otp',
+				'sms_recovery' => false,
 				'persistent_login'    => false,
 				'registration_fields' => array(
 					'first_name'  => array( 'enabled' => false, 'required' => false, 'placeholder' => 'نام خود را وارد کنید' ),
@@ -94,6 +96,8 @@ final class Settings {
 			),
 			'provider' => array(
 				'active_provider' => 'melipayamak',
+				'backup_enabled' => false,
+				'backup_provider' => '',
 				'melipayamak'     => array(
 					'username'   => '',
 					'password'   => '',

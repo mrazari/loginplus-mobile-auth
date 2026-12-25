@@ -118,6 +118,11 @@ final class Frontend_App {
 					'homeUrl'  => esc_url_raw( home_url( '/' ) ),
 					'texts'    => $theme['texts'],
 					'termsUrl' => $terms_url ?: '',
+					'recoveryUrl' => true === ( new \LoginPlus\MobileAuth\Security\Authentication_Policy() )->require_recovery() ? array(
+						'send' => esc_url_raw( rest_url( 'loginplus/v1/recovery/send' ) ),
+						'verify' => esc_url_raw( rest_url( 'loginplus/v1/recovery/verify' ) ),
+						'reset' => esc_url_raw( rest_url( 'loginplus/v1/recovery/reset' ) ),
+					) : null,
 					'challengeUrl' => esc_url_raw( rest_url( 'loginplus/v1/challenge' ) ),
 					'verifyUrl'    => esc_url_raw( rest_url( 'loginplus/v1/verify' ) ),
 					'identifyUrl'  => esc_url_raw( rest_url( 'loginplus/v1/identify' ) ),

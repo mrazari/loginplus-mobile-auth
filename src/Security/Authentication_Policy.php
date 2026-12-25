@@ -22,6 +22,10 @@ final class Authentication_Policy {
 		return in_array( $mode, array( 'otp', 'mixed' ), true ) ? true : $this->denied();
 	}
 
+	public function require_recovery(): bool|WP_Error {
+		return ! empty( Settings::get( 'fields' )['sms_recovery'] ) ? $this->require_password() : $this->denied();
+	}
+
 	private function denied(): WP_Error {
 		return new WP_Error( 'loginplus_auth_method_disabled', __( 'This authentication method is disabled.', 'loginplus-mobile-auth' ), array( 'status' => 403 ) );
 	}

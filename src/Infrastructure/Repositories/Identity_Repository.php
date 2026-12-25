@@ -82,6 +82,15 @@ final class Identity_Repository {
 		return false !== $result;
 	}
 
+	public function delete_orphaned_identity( int $user_id ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Remove orphaned identities only if the user is still absent.
+		$wpdb->query( $wpdb->prepare(
+			'DELETE FROM %i WHERE user_id = %d AND NOT EXISTS (SELECT 1 FROM %i WHERE ID = %d)',
+			$this->table(), $user_id, $wpdb->users, $user_id
+		) );
+	}
+
 	public function delete_for_user( int $user_id ): void {
 		global $wpdb;
 		$wpdb->delete( $this->table(), array( 'user_id' => $user_id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes plugin-owned records after core deletes a user.

@@ -20,7 +20,7 @@ final class Session_Service {
 		}
 		$user = $current;
 		if ( $apply_authentication_policy ) {
-			$checked = apply_filters( 'wp_authenticate_user', $user, '' );
+			$checked = apply_filters( 'wp_authenticate_user', $user, '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Apply the core authentication policy before issuing a session.
 			if ( is_wp_error( $checked ) ) {
 				return new WP_Error( 'loginplus_authentication_denied', __( 'Authentication could not be completed.', 'loginplus-mobile-auth' ), array( 'status' => 403 ) );
 			}

@@ -113,7 +113,8 @@ body.loginplus-standalone::before {
 .loginplus-auth__methods button { min-height: 50px; padding: 10px 14px; border: 1px solid var(--lp-primary); border-radius: 13px; background: var(--lp-card-bg); color: var(--lp-primary); font-size: 14px; font-weight: 700; cursor: pointer; transition: background 160ms ease, color 160ms ease; }
 .loginplus-auth__methods button:first-child,
 .loginplus-auth__methods button:hover { background: var(--lp-primary); color: var(--lp-button-text); }
-#loginplus-password { direction: ltr; font-size: 15px; font-weight: 600; text-align: right; }
+.loginplus-auth__reset .loginplus-auth__phone + label { margin-top: 16px; }
+.loginplus-auth__reset .loginplus-auth__password-field input, #loginplus-password { direction: ltr; font-size: 15px; font-weight: 600; text-align: right; }
 #loginplus-password::placeholder { direction: rtl; text-align: right; }
 .loginplus-auth__password-field { position: relative; }
 .loginplus-auth__phone.loginplus-auth__password-field { display: flex; padding: 0 14px 0 74px; }

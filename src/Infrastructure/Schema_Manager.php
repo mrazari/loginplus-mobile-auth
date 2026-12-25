@@ -10,7 +10,7 @@ namespace LoginPlus\MobileAuth\Infrastructure;
 defined( 'ABSPATH' ) || exit;
 
 final class Schema_Manager {
-	public const VERSION = 5;
+	public const VERSION = 6;
 
 	public static function migrate(): void {
 		if ( absint( get_option( 'loginplus_schema_version', 0 ) ) >= self::VERSION ) {
@@ -60,7 +60,7 @@ final class Schema_Manager {
 			UNIQUE KEY active_key (active_key),
 			KEY target_status (target,status),
 			KEY expires_at (expires_at)
-		) {$charset};" );
+		) ENGINE=InnoDB {$charset};" );
 
 		dbDelta( "CREATE TABLE {$limits} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -73,11 +73,19 @@ final class Schema_Manager {
 			PRIMARY KEY  (id),
 			UNIQUE KEY limit_unique (action_name,subject_hash,window_started_at),
 			KEY expires_at (window_ends_at)
-		) {$charset};" );
+		) ENGINE=InnoDB {$charset};" );
 
 		$created = true;
 		foreach ( array( $identities, $challenges, $limits ) as $table ) {
 			$created = $created && $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema migration must verify physical table creation.
+		}
+		foreach ( array( $limits, $challenges ) as $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Check the actual storage engine during a versioned migration.
+			$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $table ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange -- OTP transactions require InnoDB on these two plugin tables.
+			if ( 'InnoDB' !== $engine && false === $wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=InnoDB', $table ) ) ) {
+				return;
+			}
 		}
 		if ( $created ) {
 			update_option( 'loginplus_schema_version', self::VERSION, false );

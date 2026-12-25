@@ -18,7 +18,6 @@ final class Hidden_Login {
 	public function register(): void {
 		add_action( 'plugins_loaded', array( $this, 'inspect_request' ), 9999 );
 		add_action( 'wp_loaded', array( $this, 'dispatch' ), 1 );
-		add_filter( 'template_include', array( $this, 'not_found_template' ), PHP_INT_MAX );
 		add_filter( 'site_url', array( $this, 'filter_site_url' ), 10, 4 );
 		add_filter( 'network_site_url', array( $this, 'filter_network_site_url' ), 10, 3 );
 	}
@@ -38,9 +37,10 @@ final class Hidden_Login {
 			$is_custom = true;
 		}
 
-		if ( 'wp-login.php' === basename( $path ) ) {
+		// Capture the public 404 flag before WordPress clears it on a front-page request.
+		$is_error_page = '404' === sanitize_text_field( wp_unslash( $_GET['error'] ?? '' ) ) && untrailingslashit( $path ) === untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public routing flag.
+		if ( 'wp-login.php' === basename( $path ) || $is_error_page ) {
 			$this->blocked_login         = true;
-			$_SERVER['REQUEST_URI']      = '/' . str_repeat( '-/', 10 );
 			$pagenow                     = 'index.php';
 			return;
 		}
@@ -60,7 +60,8 @@ final class Hidden_Login {
 		global $pagenow;
 		if ( $this->blocked_login ) {
 			$this->prepare_not_found();
-			return;
+			include $this->not_found_template();
+			exit;
 		}
 
 		if ( $this->custom_login ) {
@@ -74,16 +75,14 @@ final class Hidden_Login {
 		}
 
 		if ( is_admin() && ! is_user_logged_in() && ! wp_doing_ajax() && ! wp_doing_cron() && ! defined( 'WP_CLI' ) && 'admin-post.php' !== $pagenow ) {
-			wp_safe_redirect( home_url( '/loginplus-not-found/' ) );
+			$destination = home_url( '/?error=404' );
+			nocache_headers();
+			wp_safe_redirect( $destination );
 			exit;
 		}
 	}
 
-	public function not_found_template( string $template ): string {
-		if ( ! $this->blocked_login ) {
-			return $template;
-		}
-
+	private function not_found_template(): string {
 		$theme_404 = get_404_template();
 		return $theme_404 && is_readable( $theme_404 ) ? $theme_404 : LOGINPLUS_PATH . 'templates/not-found.php';
 	}

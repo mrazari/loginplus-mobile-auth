@@ -3,7 +3,7 @@
  * Plugin Name:       LoginPlus Mobile Auth - لاگین پلاس
  * Plugin URI:        https://fa.mrazari.com/loginplus/
  * Description:       ورود و عضویت هوشمند وردپرس با شماره موبایل.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            mrazari
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LOGINPLUS_VERSION', '0.1.0' );
+define( 'LOGINPLUS_VERSION', '0.2.0' );
 define( 'LOGINPLUS_FILE', __FILE__ );
 define( 'LOGINPLUS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'LOGINPLUS_URL', plugin_dir_url( __FILE__ ) );

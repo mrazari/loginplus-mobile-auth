@@ -20,17 +20,28 @@ Mobile-first authentication for WordPress and WooCommerce.
 
 LoginPlus replaces the guest authentication experience on a selected account page with a customizable, React-based mobile login and registration interface. It is designed with Persian websites and right-to-left layouts in mind.
 
-This repository snapshot documents **v0.1.0**. The WordPress.org badges reflect the live directory listing, which may be newer than this snapshot.
+This repository snapshot documents **v0.2.0**. The WordPress.org badges reflect the live directory listing, which may be newer than this snapshot.
+
+## What's new in v0.2.0
+
+- Optional SMS password recovery in password and hybrid login modes across all three themes. Successful resets revoke prior sessions and sign the user in.
+- One optional backup SMS gateway, with separate delivery tests for the primary and backup gateways.
+- Bale Safir can deliver verification codes independently even when SMS fails.
+- A 60-second resend cooldown independent of OTP expiration; rejected resends preserve the previous valid code.
+- Separate request limits and delivery quotas, with quota restoration after definite failures and concurrency safeguards.
+- Verification attempt handling, single-use registration token protection and improved 404 handling for blocked WordPress login/admin URLs.
+
+See the [changelog](CHANGELOG.md) for details.
 
 ## Features
 
 - Mobile number login and registration with SMS one-time passwords (OTP).
-- Mobile number and password login.
+- Mobile number and password login, hybrid login, and optional SMS password recovery.
 - Three configurable authentication themes, including branding, colors, typography and text.
 - Configurable registration fields and custom fields.
 - WooCommerce account and optional checkout integration.
 - Optional authentication requirements for selected protected content and redirect settings.
-- Welcome SMS messages and optional complementary Bale Safir OTP delivery.
+- Primary and optional backup SMS gateway; welcome SMS and optional independent Bale Safir OTP delivery.
 - Configurable OTP expiry, sending limits and authentication attempt limits.
 - Optional hidden WordPress login route and country notice (using available Cloudflare headers or local WooCommerce geolocation).
 - Persian and RTL support.
@@ -45,7 +56,7 @@ This repository snapshot documents **v0.1.0**. The WordPress.org badges reflect 
   </tr>
 </table>
 
-These previews are bundled with version 0.1.0.
+These previews are bundled with version 0.2.0.
 
 ## SMS providers
 
@@ -56,7 +67,7 @@ These previews are bundled with version 0.1.0.
 | IPPanel | [ippanel.co](https://ippanel.co/) |
 | SMS.ir | [sms.ir](https://sms.ir/) |
 
-An account with a supported provider is needed for SMS delivery. Third-party charges may apply. Optional [Bale Safir](https://safir.bale.ai/gateway) delivery complements SMS.
+An account with a supported provider is needed for SMS delivery. Third-party charges may apply. Configure one optional backup provider. It is used if the primary is not configured or explicitly rejects the request; an uncertain result or timeout does not trigger a second SMS. Optional [Bale Safir](https://safir.bale.ai/gateway) delivery is independent of SMS.
 
 ## Installation
 
@@ -64,10 +75,10 @@ An account with a supported provider is needed for SMS delivery. Third-party cha
 
 1. Install the plugin from WordPress.org, or upload the installable ZIP via **Plugins → Add New → Upload Plugin**.
 2. Activate LoginPlus Mobile Auth and open **LoginPlus** in the WordPress admin menu.
-3. Select an SMS provider, configure credentials and message patterns, and test delivery.
+3. Select the primary SMS provider, configure credentials and message patterns, and test delivery. Optionally select and test a backup provider.
 4. Configure authentication, registration and appearance.
 5. Explicitly select the account page in general settings. Fresh activation does not automatically select one. In OTP-based modes, the original guest page remains available until the required gateway settings are present.
-6. Test login, registration and any enabled WooCommerce or protected-content features on a staging site.
+6. Test login, registration, optional SMS password recovery, backup delivery and any enabled WooCommerce or protected-content features on a staging site.
 
 ## Development
 
@@ -91,13 +102,13 @@ npm run lint:js
 npm run lint:css
 ```
 
-Readable React source lives in `assets/src/admin/` and `assets/src/frontend/`. Webpack generates production JavaScript, CSS and WordPress dependency metadata in `build/`; the postbuild script also generates RTL assets. PHP classes are under `src/`, templates under `templates/`. The bootstrap provides its own autoloader; the production plugin includes compiled assets and does not require npm on the WordPress host.
+Readable React source lives in `assets/src/admin/` and `assets/src/frontend/`. Webpack generates production JavaScript, CSS and WordPress dependency metadata in `build/`; the postbuild script also organizes generated RTL assets. PHP classes are under `src/`, templates under `templates/`. The bootstrap provides its own autoloader; the production plugin includes compiled assets and does not require npm on the WordPress host.
 
 Keep the generated build files and dependency lockfile in version control.
 
 ## Privacy and external services
 
-The configured gateway receives the information needed to deliver verification or welcome messages. Optional Bale delivery also sends verification data to Bale. Review the external-service details in [readme.txt](readme.txt), the [privacy policy](https://fa.mrazari.com/loginplus/privacy/) and [terms of service](https://fa.mrazari.com/loginplus/terms/) before enabling these services. Country detection does not call an external IP lookup API.
+The configured gateway, or backup gateway when used, receives information needed to deliver verification, SMS password recovery or welcome messages. Optional Bale delivery also sends verification data to Bale. Review the external-service details in [readme.txt](readme.txt), the [privacy policy](https://fa.mrazari.com/loginplus/privacy/) and [terms of service](https://fa.mrazari.com/loginplus/terms/) before enabling these services. Country detection does not call an external IP lookup API.
 
 ## Support and contributions
 

@@ -12,13 +12,15 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 final class Melipayamak_Provider {
+	public function __construct( private int $timeout = 15 ) {}
+
 	private const ENDPOINT = 'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber';
 
 	public function send_pattern( string $username, string $password, string $mobile, int $body_id, array $variables ): array|WP_Error {
 		$response = wp_remote_post(
 			self::ENDPOINT,
 			array(
-				'timeout'     => 15,
+				'timeout'     => $this->timeout,
 				'redirection' => 0,
 				'headers'     => array(
 					'Accept'       => 'application/json',
@@ -42,6 +44,12 @@ final class Melipayamak_Provider {
 
 		$status_code = wp_remote_retrieve_response_code( $response );
 		$data        = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $status_code >= 400 && $status_code < 500 && ! in_array( (int) $status_code, array( 408, 409, 425, 429 ), true ) ) {
+			return new WP_Error( 'loginplus_provider_rejected', __( 'درگاه پیامک درخواست ارسال را نپذیرفت.', 'loginplus-mobile-auth' ), array( 'status' => 400 ) );
+		}
+		if ( $status_code >= 500 || ( $status_code >= 300 && $status_code < 400 ) || $status_code < 200 || in_array( (int) $status_code, array( 408, 409, 425, 429 ), true ) || ( $status_code < 300 && ( ! isset( $data['RetStatus'], $data['StrRetStatus'] ) ) ) ) {
+			return new WP_Error( 'loginplus_delivery_unknown', __( 'وضعیت ارسال پیامک مشخص نیست.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
+		}
 
 		if ( $status_code < 200 || $status_code >= 300 || ! is_array( $data ) ) {
 			return new WP_Error( 'loginplus_provider_response', __( 'پاسخ دریافتی از ملی پیامک معتبر نبود.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );

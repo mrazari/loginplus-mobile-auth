@@ -116,7 +116,10 @@ final class Bale_Provider {
 
 		$status = wp_remote_retrieve_response_code( $response );
 		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( $status >= 200 && $status < 300 && ( ! is_array( $data ) || empty( $data['error_data'] ) ) ) {
+		if ( $status < 200 || $status >= 500 || 408 === $status || ( $status < 300 && ! is_array( $data ) ) ) {
+			return new WP_Error( 'loginplus_bale_unknown', __( 'وضعیت ارسال کد در بله مشخص نیست.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
+		}
+		if ( $status < 300 && empty( $data['error_data'] ) && empty( $data['error'] ) && false !== ( $data['success'] ?? true ) ) {
 			return true;
 		}
 

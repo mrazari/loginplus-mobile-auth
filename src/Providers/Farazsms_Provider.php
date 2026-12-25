@@ -12,6 +12,8 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 final class Farazsms_Provider {
+	public function __construct( private int $timeout = 15 ) {}
+
 	private const ENDPOINT = 'https://api.iranpayamak.com/ws/v1/sms/pattern';
 
 	public function send_pattern( string $api_key, string $pattern_code, string $mobile, string $variable_name, string $code, string $line_number = '90008361' ): array|WP_Error {
@@ -22,7 +24,7 @@ final class Farazsms_Provider {
 		$response = wp_remote_post(
 			self::ENDPOINT,
 			array(
-				'timeout'     => 15,
+				'timeout'     => $this->timeout,
 				'redirection' => 0,
 				'headers'     => array(
 					'Api-Key'      => $api_key,
@@ -47,6 +49,12 @@ final class Farazsms_Provider {
 
 		$status_code = wp_remote_retrieve_response_code( $response );
 		$data        = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $status_code >= 400 && $status_code < 500 && ! in_array( (int) $status_code, array( 408, 409, 425, 429 ), true ) ) {
+			return new WP_Error( 'loginplus_provider_rejected', __( 'درگاه پیامک درخواست ارسال را نپذیرفت.', 'loginplus-mobile-auth' ), array( 'status' => 400 ) );
+		}
+		if ( $status_code >= 500 || ( $status_code >= 300 && $status_code < 400 ) || $status_code < 200 || in_array( (int) $status_code, array( 408, 409, 425, 429 ), true ) || ( $status_code < 300 && ( ! isset( $data['status'] ) ) ) ) {
+			return new WP_Error( 'loginplus_delivery_unknown', __( 'وضعیت ارسال پیامک مشخص نیست.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
+		}
 		if ( $status_code < 200 || $status_code >= 300 || ! is_array( $data ) ) {
 			return new WP_Error( 'loginplus_faraz_response', __( 'پاسخ دریافتی از فراز اس‌ام‌اس معتبر نبود.', 'loginplus-mobile-auth' ), array( 'status' => 502 ) );
 		}

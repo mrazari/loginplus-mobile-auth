@@ -1,153 +1,121 @@
-=== LoginPlus Mobile Auth - لاگین پلاس ===
+=== LoginPlus Mobile Auth ===
 Contributors: mrazari
 Tags: login, register, mobile, otp, woocommerce
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Customizable mobile login and registration with SMS OTP for WordPress and WooCommerce.
+Let users sign in and register on WordPress and WooCommerce with SMS codes. Support SMS password resets and fallback gateways.
 
 == Description ==
 
-LoginPlus Mobile Auth provides a unified, customizable mobile login and registration experience for WordPress and WooCommerce, with a React-based interface.
+With **LoginPlus**, users can sign in with an Iranian mobile number and a one-time SMS code without having to remember a username or password. After verifying their number, new users fill out only the registration fields you select.
 
-= Features =
+= Login and password recovery =
 
-* Mobile number login and registration.
-* SMS-based one-time password (OTP) authentication.
-* Mobile number and password authentication.
-* Customizable authentication forms and registration fields.
-* WooCommerce integration.
-* Welcome SMS messages.
-* Optional Bale Safir integration.
-* Optional IP-based country detection using an available Cloudflare country header or local WooCommerce geolocation data. If neither provides a country, no location notice is shown. LoginPlus does not send IP addresses to an external country lookup API.
-* Optional hidden WordPress login route.
-* Persian language and RTL support.
+* Offer a one-time password (OTP) or a mobile number and password. In hybrid mode, users choose how to sign in.
+* Optionally enable password resets by SMS in password and hybrid login modes.
+* Recognize existing Digits users by the mobile number saved in their account.
 
-= Authentication =
+= Customize login and registration forms =
 
-LoginPlus creates a WordPress user only after a one-time code has verified control of the submitted mobile number. It creates the account through the standard WordPress user API and establishes the authenticated session using WordPress authentication cookies. Pre-verification responses do not disclose whether a mobile number belongs to an existing account.
+Choose from **three themes** and change the logo, fonts, colors and button labels without writing code. The React forms support Persian, right-to-left layouts and Persian, Arabic and Western digits.
 
-= Supported SMS providers =
+* Make first name, last name, email and Iranian national ID optional or required, and add custom fields.
+* Choose how to generate usernames, assign a default role to new members and set where users go after login or registration.
 
-* Melipayamak (Meli Payamak)
-* Faraz SMS (IranPayamak)
-* IPPanel
-* SMS.ir
+= Primary and fallback SMS gateways =
 
-SMS delivery requires a separately configured provider account. Third-party service charges may apply.
+LoginPlus supports **Melipayamak, Faraz SMS (IranPayamak), IPPanel and SMS.ir**. Choose one optional backup gateway, test the primary and backup independently, and welcome new members by SMS.
 
-= Official website and legal documents =
+Enable **Bale Safir** to send the same verification code through Bale Messenger independently of SMS, including when SMS delivery fails.
 
-* Plugin website: https://fa.mrazari.com/loginplus/
-* LoginPlus Terms of Service: https://fa.mrazari.com/loginplus/terms/
-* LoginPlus Privacy Policy: https://fa.mrazari.com/loginplus/privacy/
+= SMS login for WooCommerce =
+
+Replace the login form guests see on the My Account page. If you require customers to sign in at checkout, they return to checkout after signing in to complete their purchase. You can also send customers straight to checkout when they add a product to their cart.
+
+= Security and access control =
+
+* Set the code length (4 to 6 digits), expiration time (1 to 10 minutes) and maximum number of verification attempts.
+* Limit hourly code requests by mobile number, IP address or both.
+* Restrict selected posts and pages to signed-in users.
+* Change the WordPress admin login URL and hide the default login route.
+
+LoginPlus creates a WordPress account after the user verifies their number and uses standard WordPress authentication cookies for sign-in. Before verification, the code request form does not reveal whether the number is already registered.
+
+[LoginPlus website](https://fa.mrazari.com/loginplus/) | [Support](https://wordpress.org/support/plugin/loginplus-mobile-auth/) | [Terms](https://fa.mrazari.com/loginplus/terms/) | [Privacy](https://fa.mrazari.com/loginplus/privacy/)
 
 == Installation ==
 
-1. Upload the `loginplus-mobile-auth` directory to `/wp-content/plugins/`, or install the plugin ZIP through the WordPress Plugins screen.
-2. Activate LoginPlus Mobile Auth from the Plugins screen.
-3. Open LoginPlus from the WordPress administration menu.
+1. Go to Plugins > Add New Plugin, search for `LoginPlus Mobile Auth`, then install and activate it.
+2. Under LoginPlus > SMS Gateway, select your primary gateway, enter your credentials and verification code template, then send a test SMS.
+3. Configure the login method and fields under Login and Registration. Choose a theme under Appearance and Branding.
+4. Select your account page under General. Checkout settings are under Redirects.
+5. Save your settings and test registration, login and password recovery in a private browser window.
 
-4. Select a supported SMS provider and enter the required credentials, sender information and template or pattern settings, as applicable.
-5. Test the SMS gateway to confirm that verification messages can be delivered.
-6. Configure the authentication method, login and registration form settings.
-7. Explicitly select the account page in LoginPlus general settings if you want to replace its guest authentication form. No account page is selected automatically on fresh activation. In OTP-based modes the original account page remains available until the required SMS provider settings are present. Enable optional checkout integration or other features only as needed.
-8. Save the settings and test login and registration before making the authentication flow available to visitors.
+== Frequently Asked Questions ==
 
-== Development ==
+= Is LoginPlus free? =
 
-The readable React source for the administration and frontend applications is included under `assets/src/admin` and `assets/src/frontend`. Production files are generated into `build/admin` and `build/frontend`.
+Yes. The plugin is free and open source. To send codes by SMS or Bale, you need an account with the relevant provider. Provider fees may apply.
 
-Prerequisites: Node.js 22.22.2 or newer and npm 10 or newer.
+= Why do I still see the original login form? =
 
-1. Run `npm ci` in the plugin directory.
-2. Run `npm run build` to generate production JavaScript, CSS, and WordPress dependency asset files.
-3. Run `npm run start` for development builds.
+LoginPlus does not select an account page automatically. Select one under General and open it while signed out. SMS and hybrid modes also require at least one configured SMS gateway or a configured Bale delivery channel.
 
-Dependency versions are pinned in `package.json` and `package-lock.json`. The generated files are included so npm is not required on production sites.
+= When does a fallback gateway send the code? =
 
-== Changelog ==
+If the primary gateway is unconfigured or explicitly rejects a request, LoginPlus tries the configured backup gateway, if available. If a gateway accepts the request or the outcome is uncertain, LoginPlus stops to avoid sending duplicate messages.
 
-= 0.1.0 =
-* Initial release.
+= When does LoginPlus ask users to turn off their VPN? =
 
-== Third-party resources ==
-
-Vazirmatn font (33.003), Copyright 2015 The Vazirmatn Project Authors.
-Licensed under the SIL Open Font License 1.1.
-Source: https://github.com/rastikerdar/vazirmatn
-
-Estedad font (7.3), Copyright 2022 The Estedad Project Authors.
-Licensed under the SIL Open Font License 1.1.
-Source: https://github.com/aminabedi68/Estedad
-
-Shabnam font (5.0.1), by Saber Rastikerdar.
-The bundled font's metadata identifies SIL OFL 1.1 for Arabic glyph changes, Bitstream Vera/DejaVu notices, and Apache 2.0 for Roboto glyphs and data.
-Source: https://github.com/rastikerdar/shabnam-font
-
-Tanha font (0.10), by Saber Rastikerdar.
-The bundled font's metadata identifies the Bitstream Vera license and public-domain DejaVu and Saber Rastikerdar changes.
-Source: https://github.com/rastikerdar/tanha-font
-
-See the font-specific notices under assets/fonts and THIRD-PARTY-NOTICES.md.
+The warning appears only when enabled and the detected country is outside Iran. LoginPlus uses Cloudflare country information or local WooCommerce geolocation data. It does not send IP addresses to an external service for country detection.
 
 == External services ==
 
-LoginPlus uses the following external services for configured authentication and optional functionality. SMS providers require administrator configuration. Review the applicable provider agreements and privacy information before enabling external services.
+LoginPlus contacts the selected SMS gateway for tests, login, registration, password resets and optional welcome messages. Each gateway used, including a fallback, receives its own API key or account credentials, the recipient’s number, template details, sender ID if required, and the code or welcome value (name, username or number). Activation alone sends no requests.
 
-= Bale Safir =
+* [Melipayamak](https://www.melipayamak.com/) — [Terms](https://www.melipayamak.com/rules/)
+* [Faraz SMS (IranPayamak)](https://iranpayamak.com/) — [Terms](https://farazsms.com/terms-conditions/)
+* [IPPanel](https://ippanel.co/) — [Terms and privacy rules](https://ippanel.co/privacy/)
+* [SMS.ir](https://sms.ir/) — [Terms](https://sms.ir/terms-and-conditions/)
 
-When the optional Bale setting is enabled, LoginPlus sends the user's Iranian mobile number and the same one-time verification code used by the SMS challenge to Bale Safir. For Safir API v3, the configured API access key and bot ID are also sent. For legacy API v2, the configured client ID and client secret are first sent to Bale to obtain a temporary access token, which is cached locally until shortly before expiry. Bale delivery runs as a complementary channel; a Bale failure does not stop successful SMS authentication. This feature is disabled by default and requires an account with Bale Safir.
+[Bale Safir](https://safir.bale.ai/gateway) is off by default. For tests or configured code delivery, it receives the Iranian mobile number and code. LoginPlus sends the API key and bot ID, or exchanges the legacy client ID and secret for a token cached locally until shortly before expiry. [Bale terms](https://bale.ai/terms)
 
-* Service: https://safir.bale.ai/gateway
-* API endpoints: https://safir.bale.ai/api/v3/send_message, https://safir.bale.ai/api/v2/auth/token, https://safir.bale.ai/api/v2/send_otp
-* Provider website: https://bale.ai/
-* Terms of Service: https://bale.ai/terms
-* Privacy Policy: A separate public privacy policy URL has not been confirmed. Site administrators should review the current Safir service agreement and contact the provider for privacy information before enabling this optional channel.
+For privacy details not covered by the linked terms, check your account agreement or contact the provider.
 
-= IPPanel =
+== Development ==
 
-When IPPanel is selected as the SMS provider, LoginPlus sends the recipient mobile number, sender number, pattern code and OTP or welcome-message parameters to IPPanel. It also sends either the configured API key in the authorization header or the configured username and password to authenticate the request. API-key connections use the IPPanel Edge endpoint. Username/password connections use the legacy pattern endpoint for compatibility with existing IPPanel reseller accounts and integrations such as Digits. These requests occur only when an administrator tests the gateway, a site visitor requests an OTP, or the optional welcome message is triggered. LoginPlus does not contact this service merely because the plugin is activated.
+React sources are in `assets/src/admin` and `assets/src/frontend`. With Node.js 22.22.2+ and npm 10+, run `npm ci` then `npm run build` in the plugin root, or `npm run start` for development. Compiled files are included in `build/`.
 
-* Service: https://ippanel.co/
-* API endpoints: https://edge.ippanel.com/v1/api/send, https://ippanel.com/patterns/pattern
-* API documentation: https://apidoc.ippanel.com/
-* Terms of Service and privacy-related rules: https://ippanel.co/privacy/ (published rules for the ippanel.co service).
-* Main panel: https://ippanel.com/login
-* Privacy Policy: A separate policy covering the IPPanel Edge and legacy API endpoints has not been confirmed. Administrators should review their account agreement and contact their provider before enabling this integration.
+== Third-party resources ==
 
-= Faraz SMS (IranPayamak) =
+* [Vazirmatn](https://github.com/rastikerdar/vazirmatn) — Copyright 2015 The Vazirmatn Project Authors. SIL OFL 1.1.
+* [Estedad](https://github.com/aminabedi68/Estedad) — Copyright 2022 The Estedad Project Authors. SIL OFL 1.1.
+* [Shabnam](https://github.com/rastikerdar/shabnam-font) — Saber Rastikerdar. [License and credits](https://github.com/rastikerdar/shabnam-font/blob/master/LICENSE)
+* [Tanha](https://github.com/rastikerdar/tanha-font) — Saber Rastikerdar. [License and credits](https://github.com/rastikerdar/tanha-font/blob/master/LICENSE)
 
-When Faraz SMS (IranPayamak) is selected, LoginPlus sends the administrator's API key in the request header and sends the recipient mobile number, pattern code, configured sender line, pattern parameter names, and OTP or welcome-message values in the request body. A request is made only when an administrator tests this gateway, a visitor requests an OTP, or the optional welcome message is triggered. LoginPlus does not contact this service merely because the plugin is activated.
-
-* Service: https://iranpayamak.com/
-* API endpoint: https://api.iranpayamak.com/ws/v1/sms/pattern
-* API documentation: https://docs.iranpayamak.com/send-pattern-based-sms-13925177e0
-* Terms of Service: https://farazsms.com/terms-conditions/
-* Privacy Policy: A separate public privacy policy URL has not been confirmed. Refer to the provider's terms and contact the provider for information about its data handling practices.
-
-= SMS.ir =
-
-When SMS.ir is selected, LoginPlus sends the administrator's API key in the X-API-KEY header and sends the recipient mobile number, template ID, parameter names, and OTP or welcome-message values to the SMS.ir verification endpoint. A request is made only when an administrator tests this gateway, a visitor requests an OTP, or the optional welcome message is triggered. LoginPlus does not contact this service merely because the plugin is activated.
-
-* Service: https://sms.ir/
-* API endpoint: https://api.sms.ir/v1/send/verify
-* Terms of Service: https://sms.ir/terms-and-conditions/
-* Privacy Policy: A separate public privacy policy URL has not been confirmed. Refer to the provider's terms and contact the provider for information about its data handling practices.
-
-= Melipayamak (Meli Payamak) =
-
-When Melipayamak (Meli Payamak) is selected, LoginPlus sends the administrator's configured username and password or API key, the recipient mobile number, body/pattern ID, and OTP or welcome-message parameter values. A request is made only when an administrator tests this gateway, a visitor requests an OTP, or the optional welcome message is triggered. LoginPlus does not contact this service merely because the plugin is activated.
-
-* Service: https://www.melipayamak.com/
-* API endpoint: https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber
-* Terms of Service: https://www.melipayamak.com/rules/
-* Privacy Policy: A separate public privacy policy URL has not been confirmed. Refer to the provider's official terms or contact Melipayamak for information about its data handling practices.
+See THIRD-PARTY-NOTICES.md and the font-specific license files in assets/fonts for bundled-version notices.
 
 == Credits ==
 
-The optional hidden WordPress login route is inspired by the GPL-licensed WPS Hide Login plugin by WPServeur, NicolasKulka, and wpformation. LoginPlus uses its own implementation and does not modify WordPress core files.
+The optional custom login URL was inspired by WPS Hide Login (GPL) by WPServeur, NicolasKulka and wpformation. LoginPlus uses its own implementation without modifying WordPress core.
+
+== Changelog ==
+
+= 0.2.0 =
+
+* Added optional SMS password recovery for password and mixed login modes across all three themes. Resetting a password ends previous sessions and signs the user in.
+* Added one optional backup SMS gateway and separate tests for both gateways. The backup sends the same code if the primary gateway is unconfigured or rejects the request. A timeout does not trigger a second SMS.
+* Fixed Bale delivery so it can still send the verification code when SMS delivery fails.
+* Separated the 60-second resend timer from code expiration. If a resend is rejected, the previous code remains valid until it expires.
+* Separated request limits from delivery quotas. Concurrent requests now share the same limits, and a confirmed delivery failure restores one quota unit.
+* Fixed verification codes locking one attempt too early and prevented concurrent registrations from reusing the same verification token.
+* Fixed blocked WordPress login and admin URLs to show a 404 page without the plugin name in the URL.
+
+= 0.1.0 =
+
+* Initial release.

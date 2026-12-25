@@ -1,6 +1,6 @@
 # Third-party notices
 
-The plugin code uses GPL-2.0-or-later. The font binaries are separately licensed. The versions below were read from the name tables of the WOFF2 files included in v0.1.0; retain the corresponding notices when redistributing them.
+The plugin code uses GPL-2.0-or-later. The font binaries are separately licensed. The versions below were read from the name tables of the WOFF2 files included in v0.1.0 and unchanged in v0.2.0; retain the corresponding notices when redistributing them.
 
 | Font | Bundled version | License and notices | Upstream project |
 | --- | --- | --- | --- |

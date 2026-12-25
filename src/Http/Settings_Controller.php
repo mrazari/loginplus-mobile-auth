@@ -499,6 +499,7 @@ final class Settings_Controller {
 			$mode     = sanitize_key( $values['login_mode'] ?? 'otp' );
 			$clean    = array(
 				'login_mode'          => in_array( $mode, array( 'otp', 'password', 'mixed' ), true ) ? $mode : 'otp',
+				'sms_recovery' => in_array( $mode, array( 'mixed', 'password' ), true ) && ! empty( $values['sms_recovery'] ),
 				'persistent_login'    => ! empty( $values['persistent_login'] ),
 				'registration_fields' => $defaults['registration_fields'],
 				'custom_fields'       => array(),
@@ -583,8 +584,14 @@ final class Settings_Controller {
 				$ippanel     = isset( $values['ippanel'] ) && is_array( $values['ippanel'] ) ? $values['ippanel'] : array();
 				$smsir       = isset( $values['smsir'] ) && is_array( $values['smsir'] ) ? $values['smsir'] : array();
 				$active      = in_array( $values['active_provider'] ?? '', array( 'melipayamak', 'farazsms', 'ippanel', 'smsir' ), true ) ? $values['active_provider'] : 'melipayamak';
+				$backup = $values['backup_provider'] ?? '';
+				if ( $backup === $active || ! in_array( $backup, array( 'melipayamak', 'farazsms', 'ippanel', 'smsir' ), true ) ) {
+					$backup = '';
+				}
 				return array(
 					'active_provider' => $active,
+					'backup_enabled' => '' !== $backup && ! empty( $values['backup_enabled'] ),
+					'backup_provider' => $backup,
 					'melipayamak'     => array(
 						'username'   => sanitize_text_field( $melipayamak['username'] ?? '' ),
 						'password'   => sanitize_text_field( $melipayamak['password'] ?? '' ),
